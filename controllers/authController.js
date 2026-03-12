@@ -1,22 +1,19 @@
-const { client } = require("../db.js");
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const User = require("../models/User.js");
 
 const signupUser = async (req, res) => {
 
     try {
-        const { email, password, name } = req.body;
+        const { email, password, fullName } = req.body;
 
-        if (!email || !password || !name) {
+        if (!email || !password || !fullName) {
             return res.status(400).json({
                 message: "All fields are required.",
             });
         };
 
-        const db = client.db(process.env.DB_NAME);
-
-        const userCollection = db.collection("users");
-
-        const userExist = await userCollection.findOne({ email });
+        const userExist = await User.findOne({ email });
 
         if (userExist) {
             return res.status(409).json({
@@ -24,28 +21,37 @@ const signupUser = async (req, res) => {
             });
         };
 
+        // A salt is a unique, random string of characters added to a password before it is hashed Eg: below 10.
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // console.log("Hashed Password", hashedPassword);
-
-        const response = await userCollection.insertOne({
-            name,
+        const newUser = {
+            fullName,
             email,
-            hashedPassword,
-            createdAt: new Date(),
-        });
+            password: hashedPassword,
+        };
 
-        console.log("User Created", response);
+        const response = new User(newUser);
+
+        await response.save();
+
+        // console.log("User Created", response);
 
         return res.status(201).json({
             message: "User Created Successfully.",
-            _id: response?.insertedId,
+            status: true,
+            statusCode: 201,
+            data: {
+                _id: response?._id,
+            }
         });
 
     } catch (err) {
         return res.status(500).json({
             message: "Sign-Up failed.",
-            error: err?.message,
+            response: {
+                message: err?.message,
+            },
         })
     }
 };
@@ -62,16 +68,12 @@ const loginUser = async (req, res) => {
         };
 
         if (!password) {
-            return res.status(500).json({
+            return res.status(400).json({
                 message: "Password is required."
             });
         };
 
-        const db = client.db(process.env.DB_NAME);
-
-        const userCollection = db.collection("users");
-
-        const userExist = await userCollection.findOne({ email });
+        const userExist = await User.findOne({ email });
 
         if (!userExist) {
             return res.status(404).json({
@@ -79,7 +81,7 @@ const loginUser = async (req, res) => {
             });
         };
 
-        const isPasswordMatch = await bcrypt.compare(password, userExist.hashedPassword);
+        const isPasswordMatch = await bcrypt.compare(password, userExist.password);
 
         if (!isPasswordMatch) {
             return res.status(401).json({
@@ -87,12 +89,19 @@ const loginUser = async (req, res) => {
             });
         };
 
-        return res.status(201).json({
+        const token = jwt.sign(
+            { userId: userExist?._id },
+            process.env.JWT_SECRET,
+            { expiresIn: "10h" },
+        );
+
+        return res.status(200).json({
             message: "Login Success.",
             user: {
                 email: userExist.email,
                 _id: userExist._id,
-            }
+                token,
+            },
         });
 
     } catch (err) {
