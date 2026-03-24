@@ -5,6 +5,7 @@ const { connectDB } = require("./db.js");
 const cors = require("cors");
 const authRoutes = require("./routes/authRoutes.js");
 const userRoutes = require("./routes/userRoutes.js");
+const notesRoute = require("./routes/notesRoute.js");
 
 //MiddleWare
 const app = express();
@@ -22,8 +23,17 @@ app.use(
 // Connect DB
 connectDB();
 
+app.use((req, res, next) => {
+    console.log("---- API HIT ----");
+    console.log("Method:", req.method);
+    console.log("URL:", req.url);
+    console.log("-----------------");
+    next();
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
+app.use("/api/notes", notesRoute);
 
 // Always at bottom
 app.listen(5000, () => {
