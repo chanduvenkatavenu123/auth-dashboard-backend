@@ -1,6 +1,6 @@
 const Notes = require("../models/Notes.js");
 
-const isDev = process.env.NODE_ENV === "development";
+const isDev = process.env.NODE_ENVIRONMENT === "development";
 
 const addNotes = async (req, res) => {
 
@@ -40,11 +40,37 @@ const getAllNotes = async (req, res) => {
 
     const { userId } = req;
 
+    const { search, priority, category } = req.query;
+
+    const page = Number(req.query.page);
+
+    const limit = Number(req.query.limit);
+
     try {
 
-        const notes = await Notes.find({ userId });
+        const query = { userId, isDeleted: false };
 
-        if (!notes) {
+        if (search) {
+            query.title = { $regex: search, $options: "i" };
+        };
+
+        if (category) {
+            query.category = { $regex: category, $options: "i" };
+        };
+
+        if (priority) {
+            query.priority = { $regex: priority, $options: "i" };
+        };
+
+        const notes = await Notes.find(query)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .select("title description category priority tags dueDate createdAt updatedAt");
+
+        const total = await Notes.countDocuments(query);
+
+        if (notes?.length === 0) {
             return res.status(200).json({
                 success: false,
                 response: [],
@@ -56,6 +82,12 @@ const getAllNotes = async (req, res) => {
             success: true,
             message: "Notes fetched successfully",
             response: notes,
+            meta: {
+                total,
+                page,
+                limit,
+                totalRecords: Math.ceil(total / limit),
+            },
         });
 
     } catch (err) {
@@ -163,13 +195,23 @@ const updateNotesById = async (req, res) => {
     }
 };
 
-const deleteNotesById = async (req, res) => {
+const archiveNotesById = async (req, res) => {
 
     try {
 
         const { userId } = req;
 
         const { notesId } = req.params;
+
+        const { reason } = req.body;
+
+        if (!reason) {
+            return res.status(400).json({
+                success: false,
+                response: null,
+                message: "Reason is required."
+            });
+        };
 
         if (!notesId) {
             return res.status(400).json({
@@ -179,7 +221,11 @@ const deleteNotesById = async (req, res) => {
             });
         };
 
-        const deletableNotes = await Notes.findOneAndDelete({ _id: notesId, userId });
+        const deletableNotes = await Notes.findOneAndUpdate(
+            { _id: notesId, userId },
+            { isDeleted: true, reason },
+            { new: true, runValidators: true },
+        );
 
         if (!deletableNotes) {
             return res.status(404).json({
@@ -191,8 +237,8 @@ const deleteNotesById = async (req, res) => {
 
         return res.status(200).json({
             success: true,
+            message: "Notes Archived successfully.",
             response: deletableNotes,
-            message: "Notes deleted successfully.",
         });
 
     } catch (err) {
@@ -205,4 +251,40 @@ const deleteNotesById = async (req, res) => {
 
 };
 
-module.exports = { addNotes, getAllNotes, getNotesById, updateNotesById, deleteNotesById };
+const getArchivedNotes = async (req, res) => {
+
+    try {
+
+        const { userId } = req;
+
+        const { page, limit } = req.query;
+
+        const query = { userId, isDeleted: true };
+
+        const archiveList = await Notes.find(query).sort({ updatedAt: -1 });
+
+        if (!archiveList) {
+            return res.status(404).json({
+                message: "No records found.",
+                success: false,
+                response: [],
+            });
+        };
+
+        return res.status(200).json({
+            success: true,
+            message: "Archived notes list fetched.",
+            response: archiveList,
+        });
+
+    } catch (err) {
+        return res.status(500).json({
+            response: null,
+            success: false,
+            message: isDev ? err?.message : "Internal Server Error",
+        });
+    }
+
+};
+
+module.exports = { addNotes, getAllNotes, getNotesById, updateNotesById, archiveNotesById, getArchivedNotes };

@@ -11,13 +11,23 @@ const notesRoute = require("./routes/notesRoute.js");
 const app = express();
 app.use(express.json());
 
+// app.use(
+//     cors({
+//         origin: [
+//             "http://localhost:5173",
+//             // "http://localhost:5174",
+//         ],
+//         methods: ["GET", "PUT", "DELETE", "POST", "PATCH"]
+//     }),
+// );
+
+const hasFrontendUrl = "http://localhost:5174";
 app.use(
     cors({
-        origin: [
-            "http://localhost:5173",
-            "http://localhost:5174",
-        ],
-    }),
+        origin: hasFrontendUrl ? hasFrontendUrl : true,
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    })
 );
 
 // Connect DB
@@ -25,8 +35,7 @@ connectDB();
 
 app.use((req, res, next) => {
     console.log("---- API HIT ----");
-    console.log("Method:", req.method);
-    console.log("URL:", req.url);
+    console.log("Method:", req.method, req.url);
     console.log("-----------------");
     next();
 });

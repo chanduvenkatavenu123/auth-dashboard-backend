@@ -48,7 +48,15 @@ const notesSchema = new mongoose.Schema(
         userId: {
             type: mongoose.Schema.ObjectId,
             ref: ""
-        }
+        },
+        isDeleted: {
+            type: Boolean,
+            default: false,
+        },
+        deletedAt: {
+            type: Date,
+            default: null,
+        },
     },
     {
         timestamps: true,
