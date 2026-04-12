@@ -11,24 +11,24 @@ const notesRoute = require("./routes/notesRoute.js");
 const app = express();
 app.use(express.json());
 
-// app.use(
-//     cors({
-//         origin: [
-//             "http://localhost:5173",
-//             // "http://localhost:5174",
-//         ],
-//         methods: ["GET", "PUT", "DELETE", "POST", "PATCH"]
-//     }),
-// );
-
-const hasFrontendUrl = "http://localhost:5174";
 app.use(
     cors({
-        origin: hasFrontendUrl ? hasFrontendUrl : true,
-        credentials: true,
-        methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    })
+        origin: [
+            "http://localhost:5173",
+            "http://localhost:5174",
+        ],
+        methods: ["GET", "PUT", "DELETE", "POST", "PATCH"]
+    }),
 );
+
+// const hasFrontendUrl = "http://localhost:5173";
+// app.use(
+//     cors({
+//         origin: hasFrontendUrl ? hasFrontendUrl : true,
+//         credentials: true,
+//         methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+//     })
+// );
 
 // Connect DB
 connectDB();
