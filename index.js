@@ -16,19 +16,11 @@ app.use(
         origin: [
             "http://localhost:5173",
             "http://localhost:5174",
+            process.env.FRONTEND_URL
         ],
         methods: ["GET", "PUT", "DELETE", "POST", "PATCH"]
     }),
 );
-
-// const hasFrontendUrl = "http://localhost:5173";
-// app.use(
-//     cors({
-//         origin: hasFrontendUrl ? hasFrontendUrl : true,
-//         credentials: true,
-//         methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-//     })
-// );
 
 // Connect DB
 connectDB();
@@ -45,6 +37,6 @@ app.use("/api/user", userRoutes);
 app.use("/api/notes", notesRoute);
 
 // Always at bottom
-app.listen(5000, () => {
+app.listen(process.env.PORT || 5000, () => {
     console.log("Server started on port 5000");
 });
