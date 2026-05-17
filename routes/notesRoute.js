@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { authMiddleware } = require("../middleware/authMiddleware.js");
-const { addNotes, getAllNotes, getNotesById, updateNotesById, archiveNotesById, getArchivedNotes } = require("../controllers/notesController.js");
+const { addNotes, getAllNotes, getNotesById, updateNotesById, archiveNotesById, getArchivedNotes, restoreNotes, deleteNotesById } = require("../controllers/notesController.js");
 
 router.post("/create", authMiddleware, addNotes);
 
@@ -14,6 +14,10 @@ router.get("/:notesId", authMiddleware, getNotesById);
 
 router.put("/update/:notesId", authMiddleware, updateNotesById);
 
-router.patch("/soft-delete/:notesId", authMiddleware, archiveNotesById);
+router.put("/soft-delete/:notesId", authMiddleware, archiveNotesById);
+
+router.put("/restore/:notesId", authMiddleware, restoreNotes);
+
+router.delete("/permanent-delete/:notesId", authMiddleware, deleteNotesById);
 
 module.exports = router;

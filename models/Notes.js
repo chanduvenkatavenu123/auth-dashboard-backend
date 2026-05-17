@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const notesSchema = new mongoose.Schema(
     {
         title: {
+            index: true,
             type: String,
             required: [true, "Title is required."],
             minLength: [3, "Title must be at least 3 characters."],
@@ -14,12 +15,14 @@ const notesSchema = new mongoose.Schema(
             maxLength: [500, "Description cannot exceed more than 500 characters."],
         },
         category: {
+            index: true,
             type: String,
             enum: ["work", "personal", "study", "other"],
             default: "other",
             required: [true, "Category is required."],
         },
         priority: {
+            index: true,
             type: String,
             enum: ["low", "medium", "high"],
             default: "medium",
@@ -56,6 +59,9 @@ const notesSchema = new mongoose.Schema(
         deletedAt: {
             type: Date,
             default: null,
+        },
+        reason: {
+            type: String,
         },
     },
     {
